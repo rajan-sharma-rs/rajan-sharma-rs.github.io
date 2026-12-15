@@ -90,8 +90,6 @@ nav a:hover, nav a.active { color: var(--muted-gold); text-decoration: none; }
 .mobile-menu-btn svg { width: 28px; height: 28px; fill: currentColor; }
 .container { max-width: 1280px; margin: 0 auto; padding: 80px 5%; }
 section { scroll-margin-top: 0; } /* corrected: offsets come from the html scroll padding */
-.fade-in-up { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
-.fade-in-up.is-visible { opacity: 1; transform: translateY(0); }
 .section-header { text-align: center; margin-bottom: 48px; }
 .section-header p { color: var(--charcoal-text); max-width: 700px; margin: 0 auto; opacity: 0.8; }
 .btn-primary { display: inline-block; background-color: var(--burgundy-accent); color: #FFFFFF; padding: 12px 24px; border-radius: 4px; font-weight: 600; border: none; cursor: pointer; text-align: center; transition: background-color 0.2s; }
@@ -335,11 +333,10 @@ html.nav-compact nav a.active { box-shadow: inset 3px 0 0 var(--muted-gold); }
 .honour-type { margin-bottom: 8px; color: var(--burgundy-accent); font-family: var(--font-mono); font-size: 0.875rem; font-weight: 700; }
 .honour-presenter { margin-bottom: 12px; color: var(--ink-muted); }
 
-/* Engagements: the wall */
-.wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
-.wall.is-tiled { grid-auto-rows: 8px; row-gap: 0; margin-bottom: -24px; }
+/* Engagements: the wall. The script puts each photo under the shortest column, so every photo stays whole at its own shape. */
+.wall { --columns: 1; --gap: 24px; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+.wall.is-tiled { grid-template-columns: repeat(var(--used, var(--columns)), calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns))); justify-content: center; grid-auto-rows: 1px; row-gap: 0; margin-bottom: calc(-1 * var(--gap)); }
 .photo { position: relative; padding: 0; overflow: hidden; transition: transform 0.25s ease, box-shadow 0.25s ease; }
-.photo-wide, .wall.is-single .photo { grid-column: 1 / -1; }
 .photo-open { position: relative; display: block; width: 100%; padding: 0; border: 0; overflow: hidden; background: var(--navy-tint); color: inherit; cursor: pointer; }
 .photo-open:disabled { cursor: default; }
 .photo-open img { display: block; width: 100%; height: auto; transition: transform 0.25s ease; }
@@ -490,8 +487,14 @@ dialog.lightbox[open] { display: grid; grid-template-columns: 52px minmax(0, 1fr
   .logo-item { width: max(5.2rem, calc((100% - 16px) / 3)); }
   .logo-name { margin: 0 -4px; hyphens: auto; hyphenate-limit-chars: 12 5 4; }
 }
-@media (max-width: 640px) { .wall { grid-template-columns: minmax(0, 1fr); } }
-@media (min-width: 641px) and (max-width: 1024px) { .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 641px) and (max-width: 768px) { .wall { --columns: 2; } }
+@media (min-width: 769px) {
+  .wall { --columns: 3; --gap: 16px; }
+  .photo figcaption { padding: 10px 14px; font-size: 0.875rem; }
+  .photo .timeline-date { font-size: 0.8125rem; }
+}
+@media (min-width: 1100px) { .wall { --columns: 4; } }
+@media (min-width: 1440px) { .wall { --columns: 5; } }
 @media screen and (min-width: 641px) and (max-width: 1060px) { .honour-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media screen and (min-width: 641px) and (max-width: 1020px) { .milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -553,8 +556,27 @@ dialog.lightbox[open] { display: grid; grid-template-columns: 52px minmax(0, 1fr
   body.high-contrast .a11y-btn:hover:not([aria-pressed="true"]), body.high-contrast .btn-secondary:hover { background: transparent; color: #FFFFFF; }
 }
 
-/* Entrance of cards and tables, handed back to the hover style once it has finished */
-.fade-in-up { transition-property: opacity, transform !important; transition-duration: 0.6s !important; transition-timing-function: ease-out !important; }
+/* Motion: only opacity and transform change, so nothing shifts. The script sets every hidden starting state. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes settle-in { from { opacity: 0; transform: scale(1.02); } }
+@keyframes fade-in { from { opacity: 0; } }
+html.intro .hero-content > h1, html.intro .hero-sub, html.intro .hero-summary > p, html.intro .hero-actions { animation: rise-in 300ms ease-out backwards; }
+html.intro .hero-sub { animation-delay: 60ms; }
+html.intro .hero-summary > p:first-child { animation-delay: 120ms; }
+html.intro .hero-summary > p + p { animation-delay: 180ms; }
+html.intro .hero-actions { animation-delay: 240ms; }
+html.intro .hero-image-container { animation: settle-in 500ms ease-out backwards; }
+.js .is-pending { opacity: 0 !important; transform: translateY(8px) !important; }
+header::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 12px; margin-top: 3px; background: linear-gradient(rgba(10, 34, 64, .16), rgba(10, 34, 64, 0)); opacity: 0; transition: opacity 0.2s ease-out; pointer-events: none; }
+header.is-raised::after { opacity: 1; }
+nav a { position: relative; }
+nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--muted-gold); transform: scaleX(0); transition: transform 0.2s ease-out; pointer-events: none; }
+nav a:focus-visible::after { transform: scaleX(1); }
+@media (hover: hover) { nav a:hover::after { transform: scaleX(1); } }
+html.nav-compact nav a::after { left: 16px; right: 16px; bottom: 10px; }
+@media (max-width: 1024px) { nav a::after { left: 16px; right: 16px; bottom: 10px; } }
+body.high-contrast nav a::after { display: none; } /* high contrast keeps its own underline */
+dialog.lightbox[open]::backdrop { animation: fade-in 0.2s ease-out; }
 
 /* Without the script: no dead controls, the menu in view, the statement on the page */
 html:not(.js) .script-only, html:not(.js) #a11y-wrapper, html:not(.js) .mobile-menu-btn { display: none; }
@@ -583,8 +605,8 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; }
-  .photo-veil { transition-duration: 0.25s !important; }
-  .fade-in-up { opacity: 1; transform: none; }
+  dialog::backdrop { animation: none !important; }
+  .js .is-pending { opacity: 1 !important; transform: none !important; }
   .surface-card:hover, .metric-card:hover, .photo:focus-within, .js .photo:hover, .js .photo:hover .photo-open img, .photo-open:focus-visible img { transform: none; }
 }
 
@@ -600,7 +622,8 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
   }
   body *, body.high-contrast * { box-shadow: none !important; text-shadow: none !important; }
   .skip-link, header, footer, dialog, button, .data-table caption, .toast, #a11y-wrapper, #announcer, .hero-actions, .hero-tagline, .section-header p, #affiliations, #expertise, .milestones, #community, #gallery, #articles, .contact-form, .contact-actions, .contact-languages, #contact h3, .honour-photo, .honour-type, .honour-text { display: none !important; }
-  .fade-in-up { opacity: 1 !important; transform: none !important; }
+  html.js .is-pending { opacity: 1 !important; transform: none !important; }
+  html.intro .hero-content > h1, html.intro .hero-sub, html.intro .hero-summary > p, html.intro .hero-actions, html.intro .hero-image-container { animation: none !important; }
   .container, #honours .container { max-width: none; margin: 0; padding: 0; }
   .hero-block, #career, #service, #honours, #contact { background: none; border: 0; }
   main p { max-width: none; }
@@ -674,6 +697,8 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
 (function () {
   var page = document.documentElement;
   page.classList.add('js');
+  // The hero rises into place once, unless the device asks for less motion.
+  if (window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) { page.classList.add('intro'); }
   try {
     var size = localStorage.getItem('rs-font');
     if (size === '115' || size === '130') { page.style.fontSize = size + '%'; }
@@ -1274,7 +1299,7 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
         <p data-i18n="gallery.lead">Moments from public service, community events and official occasions.</p>
       </div>
       <div class="wall" id="photo-wall">
-        <figure class="photo surface-card photo-wide" data-media data-order="1">
+        <figure class="photo surface-card" data-media data-order="1">
           <button type="button" class="photo-open" aria-labelledby="open-photograph caption-1" disabled>
             <img src="assets/gallery/kishore-kumar-tribute-2026.jpg" width="1600" height="793" alt="Community leaders and performers standing beside a portrait of Kishore Kumar at the Vedic Cultural Centre in Markham" data-i18n-alt="gallery.photo1.alt" loading="lazy" decoding="async" onerror="this.closest('[data-media]').classList.add('is-missing')">
             <span class="photo-veil" aria-hidden="true"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5 13.5 10.5M4.5 19.5l6-6"/></svg></span></span>
@@ -1564,8 +1589,8 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
   </div>
 </footer>
 
-<div id="a11y-wrapper" role="region" aria-label="Display and language settings" data-i18n-aria="toolbar.region">
-  <button type="button" class="a11y-toggle" aria-expanded="true" aria-controls="a11y-toolbar" aria-label="Show or hide display and language settings" data-i18n-aria="toolbar.tabName" data-i18n="toolbar.tab">Display and language</button>
+<div id="a11y-wrapper" role="region" aria-label="Accessibility and language settings" data-i18n-aria="toolbar.region">
+  <button type="button" class="a11y-toggle" aria-expanded="true" aria-controls="a11y-toolbar" aria-label="Show or hide accessibility and language settings" data-i18n-aria="toolbar.tabName" data-i18n="toolbar.tab">Accessibility and Language</button>
   <div id="a11y-toolbar">
     <div class="a11y-controls">
       <div class="a11y-controls" role="group" aria-labelledby="text-size-label">
@@ -1646,9 +1671,9 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
   // French text by key. The English text is written in the page itself.
   const I18N_FR = {
     // Header, navigation and bottom toolbar
-    'toolbar.region': 'Paramètres d’affichage et de langue',
-    'toolbar.tabName': 'Afficher ou masquer les paramètres d’affichage et de langue',
-    'toolbar.tab': 'Affichage et langue',
+    'toolbar.region': 'Paramètres d’accessibilité et de langue',
+    'toolbar.tabName': 'Afficher ou masquer les paramètres d’accessibilité et de langue',
+    'toolbar.tab': 'Accessibilité et langue',
     'toolbar.textSize': 'Taille du texte\u00a0:',
     'toolbar.default': 'Taille de texte par défaut',
     'toolbar.medium': 'Taille de texte moyenne',
@@ -2306,6 +2331,7 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
   let trip = 0;
   let travelling = false;
   let markLink = () => {};
+  let settleMotion = () => {};
 
   function jump(top) {
     page.style.scrollBehavior = 'auto';
@@ -2446,41 +2472,94 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
   }
 
   /* ------------------------------------------------------------------ *
-   * Gentle entrance of cards, tables and rows
+   * Motion: cards, photographs, tables and headings rise into view
    * ------------------------------------------------------------------ */
 
-  function initEntrance() {
-    if (lessMotion.matches || !('IntersectionObserver' in window)) { return; }
-    const items = all('main .container:not(.hero-block), .surface-card:not(.photo), .metric-card, .social-card, .contact-form, .table-wrap, .feature, .wall')
-      .filter((item) => {
-        const box = item.getBoundingClientRect();
-        return box.top >= window.innerHeight || box.bottom <= 0;
-      });
-    const finish = (item) => {
-      item.classList.remove('fade-in-up', 'is-visible');
-      item.style.transitionDelay = '';
+  // Only this script hides anything, and only below the screen. Whatever is on screen or above it shows at once,
+  // so scrolling fast, jumping with a link or reloading partway down never leaves an empty area.
+  function initReveal() {
+    window.setTimeout(() => page.classList.remove('intro'), 1200);
+    if (lessMotion.matches || !('IntersectionObserver' in window) || !page.animate) { return; }
+    const found = all('main .section-header, main .surface-card, main .metric-card, main .social-card, main .contact-form, main .table-wrap')
+      .filter((item) => !item.closest('#about'));
+    const items = found.filter((item) => !found.some((other) => other !== item && other.contains(item)));
+    const waiting = new Set();
+    const running = new Map();
+    let watcher = null;
+
+    const show = (item, delay, gently) => {
+      waiting.delete(item);
+      watcher.unobserve(item);
+      item.style.transition = 'none';
+      item.classList.remove('is-pending');
+      void item.offsetWidth;
+      if (!gently) { item.style.transition = ''; return; }
+      const motion = item.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 300, delay: delay, easing: 'ease-out', fill: 'backwards' });
+      running.set(item, motion);
+      const done = () => { running.delete(item); item.style.transition = ''; };
+      motion.addEventListener('finish', done);
+      motion.addEventListener('cancel', done);
     };
-    let opening = true;
-    const watcher = new IntersectionObserver((entries) => {
+
+    // Items in one grid follow each other 50 ms apart, never more than 150 ms in all.
+    watcher = new IntersectionObserver((entries) => {
       const turns = new Map();
       entries.forEach((entry) => {
         const item = entry.target;
-        const tall = entry.boundingClientRect.height > window.innerHeight * 4;
-        if (!entry.isIntersecting || (entry.intersectionRatio < 0.05 && !tall)) { return; }
-        watcher.unobserve(item);
-        if (opening) { finish(item); return; }
+        if (!entry.isIntersecting || !waiting.has(item)) { return; }
+        if (item.getBoundingClientRect().top < window.innerHeight) { show(item, 0, false); return; }
         const turn = turns.get(item.parentElement) || 0;
         turns.set(item.parentElement, turn + 1);
-        item.style.transitionDelay = turn * 60 + 'ms';
-        item.classList.add('is-visible');
-        window.setTimeout(() => finish(item), turn * 60 + 700);
+        show(item, Math.min(turn * 50, 150), true);
       });
-      opening = false;
-    }, { threshold: [0, 0.05] });
+    }, { rootMargin: '0px 0px 15% 0px' });
+
+    // Runs with every scroll, before the screen is drawn: anything on screen or above it that is still hidden shows at once,
+    // and an entrance still under way finishes once its item is well in view. When the page moves fast (a fling, a dragged
+    // scroll bar, a jump), everything within the next screen and a half shows at once too, so nothing arrives empty.
+    let lastY = window.pageYOffset;
+    let lastTime = performance.now();
+    settleMotion = () => {
+      const time = performance.now();
+      const moved = Math.abs(window.pageYOffset - lastY);
+      const fast = moved > window.innerHeight / 2 || moved / Math.max(time - lastTime, 1) > 2.5;
+      lastY = window.pageYOffset;
+      lastTime = time;
+      const bottom = window.innerHeight;
+      const reach = fast ? bottom * 2.5 : bottom;
+      waiting.forEach((item) => {
+        if (item.offsetParent && item.getBoundingClientRect().top < reach) { show(item, 0, false); }
+      });
+      running.forEach((motion, item) => {
+        if (fast || item.getBoundingClientRect().top < bottom * 0.9) { motion.finish(); }
+      });
+    };
+
+    const bottom = window.innerHeight;
     items.forEach((item) => {
-      item.classList.add('fade-in-up');
+      if (item.offsetParent && item.getBoundingClientRect().top < bottom) { return; }
+      item.classList.add('is-pending');
+      waiting.add(item);
       watcher.observe(item);
     });
+    window.addEventListener('scroll', settleMotion, { passive: true });
+    window.addEventListener('resize', settleMotion);
+    window.addEventListener('load', settleMotion);
+    window.addEventListener('beforeprint', () => {
+      waiting.forEach((item) => show(item, 0, false));
+      running.forEach((motion) => motion.finish());
+    });
+    if ('ResizeObserver' in window) { new ResizeObserver(() => settleMotion()).observe(document.body); }
+  }
+
+  // The header gains a soft shadow once the page has scrolled past the hero.
+  function initHeaderShadow() {
+    const hero = one('#about');
+    const update = () => { header.classList.toggle('is-raised', hero.getBoundingClientRect().bottom <= header.offsetHeight); };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
   }
 
   /* ------------------------------------------------------------------ *
@@ -2545,14 +2624,28 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
    * The engagements wall and its photograph dialog
    * ------------------------------------------------------------------ */
 
-  // Each tile spans as many 8 px rows as it needs, with 24 px beneath it.
+  // Each photo, in order, goes under the shortest column and spans as many 1 px rows as it needs, with the gap beneath it.
+  // With fewer photos than columns, the columns in use are centred.
   function tileWall() {
     if (!wall.classList.contains('is-tiled')) { return; }
     const tiles = photosOnWall();
     wall.hidden = tiles.length === 0;
-    wall.classList.toggle('is-single', tiles.length === 1);
+    const style = window.getComputedStyle(wall);
+    const columns = Math.max(1, parseInt(style.getPropertyValue('--columns'), 10) || 1);
+    const gap = parseFloat(style.getPropertyValue('--gap')) || 0;
+    const used = Math.max(1, Math.min(columns, tiles.length));
+    wall.style.setProperty('--used', String(used));
     const heights = tiles.map((tile) => tile.offsetHeight);
-    tiles.forEach((tile, index) => { tile.style.gridRowEnd = 'span ' + Math.ceil((heights[index] + 24) / 8); });
+    const ends = [];
+    for (let column = 0; column < used; column += 1) { ends.push(0); }
+    tiles.forEach((tile, index) => {
+      const column = ends.indexOf(Math.min.apply(null, ends));
+      const rows = Math.ceil(heights[index] + gap);
+      tile.style.gridColumn = String(column + 1);
+      tile.style.gridRow = (ends[column] + 1) + ' / span ' + rows;
+      ends[column] += rows;
+    });
+    settleMotion();
   }
 
   function initWall() {
@@ -2578,7 +2671,7 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
     let photos = [];
     let current = 0;
 
-    const show = (index) => {
+    const show = (index, opening) => {
       current = (index + photos.length) % photos.length;
       const figure = photos[current];
       const small = one('img', figure);
@@ -2599,6 +2692,10 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
       one('#lightbox-date').textContent = date ? date.textContent : '';
       one('#lightbox-caption').innerHTML = one('.photo-caption', figure).innerHTML;
       one('#lightbox-count').textContent = words('gallery.count', { n: current + 1, total: photos.length });
+      if (opening || lessMotion.matches || !stage.animate) { return; }
+      const fade = (part) => part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+      fade(one('.lightbox-text', box));
+      if (large.complete) { fade(stage); } else { large.addEventListener('load', () => fade(stage), { once: true }); }
     };
 
     all('.photo-open', wall).forEach((button) => {
@@ -2606,8 +2703,11 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
       button.addEventListener('click', () => {
         if (!hasDialogs) { window.location.href = one('img', button).src; return; }
         photos = photosOnWall();
-        show(photos.indexOf(button.closest('.photo')));
+        show(photos.indexOf(button.closest('.photo')), true);
         openDialog(box, button);
+        if (!lessMotion.matches && box.animate) {
+          box.animate([{ opacity: 0, transform: 'scale(0.98)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+        }
       });
     });
     one('.lightbox-previous').addEventListener('click', () => show(current - 1));
@@ -2858,7 +2958,8 @@ body.high-contrast .ruled-list li { border-left-color: #FFFF00; }
     initScrollSpy();
     initLinks();
     initFocus();
-    initEntrance();
+    initReveal();
+    initHeaderShadow();
   }
 
   // The language first, so that a French-speaking visitor waits as little as possible.
